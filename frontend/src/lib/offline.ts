@@ -44,6 +44,14 @@ function save() {
   }
 }
 
+/** URL to play a track from. Tracks that are not downloaded get `?net=1`, which
+ * sw.js leaves to the browser: a long audiobook streamed through the service
+ * worker stalls when the browser stops the worker in the middle of it. */
+export function playUrl(albumId: string, trackId: number): string {
+  const url = api.streamUrl(trackId);
+  return useOffline.getState().downloads[albumId]?.tracks.includes(trackId) ? url : `${url}?net=1`;
+}
+
 export function initOffline() {
   window.addEventListener("online", () => useOffline.setState({ online: true }));
   window.addEventListener("offline", () => useOffline.setState({ online: false }));
@@ -72,7 +80,8 @@ export async function downloadAlbum(album: AlbumDetail) {
       const url = api.streamUrl(tracks[i].id);
       const res = await audio.match(url);
       if (!res) {
-        const net = await fetch(url, { credentials: "same-origin" });
+        // straight from the network (?net=1 skips sw.js), stored under the plain URL
+        const net = await fetch(`${url}?net=1`, { credentials: "same-origin" });
         if (!net.ok) throw new Error(`traccia ${tracks[i].idx}: ${net.status}`);
         const type = net.headers.get("Content-Type") || "audio/mpeg";
         const blob = await net.blob();

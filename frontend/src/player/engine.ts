@@ -1,6 +1,7 @@
 /* Audio engine: owns the <audio> element, routes commands to Chromecast when
  * a cast session is active, and keeps the zustand store in sync. */
 import { api, type Album, type Track } from "@/lib/api";
+import { playUrl } from "@/lib/offline";
 import { absUrl } from "@/lib/utils";
 import { castLoad, castReady, castSeek, castToggle, initCast, requestCast, setPublicBase, stopCast } from "./cast";
 import {
@@ -79,7 +80,7 @@ function load(autoplay: boolean, startAt = 0) {
     castLoad(it, startAt, autoplay);
     return;
   }
-  audio.src = api.streamUrl(it.trackId);
+  audio.src = playUrl(it.albumId, it.trackId);
   audio.playbackRate = get().rate;
   if (startAt) {
     const seekOnce = () => {

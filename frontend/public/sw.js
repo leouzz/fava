@@ -1,7 +1,8 @@
 /* FAVA service worker: offline app shell + downloaded albums.
  *
  * - /api/stream/<id>  served from the "audio" cache when the album was
- *                     downloaded (with HTTP Range support, so seeking works)
+ *                     downloaded (with HTTP Range support, so seeking works);
+ *                     ?net=1 (not downloaded) is not intercepted at all
  * - /api/covers/...   cache-first
  * - other /api GETs   network-first, falling back to the last response
  * - app shell         network-first for pages, cache-first for hashed assets
@@ -28,6 +29,9 @@ self.addEventListener("fetch", (event) => {
   const path = url.pathname;
 
   if (path.startsWith("/api/stream/")) {
+    // not downloaded (?net=1): the browser fetches it itself. Passing a long
+    // audiobook through here stalls playback when the browser stops the worker.
+    if (url.searchParams.has("net")) return;
     event.respondWith(streamFromCache(req, path));
   } else if (path.startsWith("/api/covers/") && path.endsWith(".png") && !path.startsWith("/api/covers/candidates")) {
     event.respondWith(cacheFirst(req, IMG));
